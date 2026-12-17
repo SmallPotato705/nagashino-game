@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171b17">
+  <meta name="compatible-date" content="2026-12-17">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23171b17' stroke='%23d4bc73' stroke-width='4'/%3E%3Cpath d='M22 43 42 21l2 2-20 22-2-2zm5 1 8-8' fill='none' stroke='%23f0ead7' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>長篠之戰｜戰術沙盤</title>
+  <style>
+    :root{
+      color-scheme:dark;
+      --ink:#f0ead7; --muted:#b2b79d; --paper:#d8c788; --gold:#d4bc73;
+      --bg:#171b17; --panel:#212720; --panel2:#272e25; --line:#49513f;
+      --teal:#65b9ad; --teal-dark:#2d7773; --red:#d16b59; --red-dark:#813b32;
+      --grass:#36452b; --river:#578d91; --good:#88b776; --danger:#e08b73;
+      font-family: ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% -20%,#30372b 0%,#171b17 58%);color:var(--ink);min-height:100vh}
+    button{font:inherit;color:inherit;touch-action:manipulation}
+    .shell{width:min(100%,560px);margin:0 auto;padding:env(safe-area-inset-top) 14px calc(18px + env(safe-area-inset-bottom))}
+    header{padding:16px 2px 13px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .eyebrow{font-size:10px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:4px}
+    h1{font-family:Georgia,"Noto Serif TC",serif;font-weight:600;letter-spacing:.08em;font-size:29px;line-height:1.12;margin:0}
+    .subhead{color:#c1c5b0;font-size:12px;margin-top:5px;letter-spacing:.03em}
+    .top-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+    .version{font-size:9px;color:#929a83;white-space:nowrap}
+    .reset{background:transparent;border:1px solid #515947;border-radius:999px;padding:7px 11px;font-size:11px;color:#d7d8c9;cursor:pointer}
+    .reset:active,.action-card:active,.unit-card:active,.lane:active{transform:scale(.985)}
+    .brief{border:1px solid #555b41;background:linear-gradient(110deg,#2c3124,#24291f);border-radius:8px;padding:11px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:flex-start}
+    .seal{flex:0 0 27px;height:27px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-family:Georgia,serif;font-size:14px}
+    .brief b{font-family:Georgia,"Noto Serif TC",serif;font-size:13px;letter-spacing:.06em;color:#f4e8c2}
+    .brief p{font-size:11px;line-height:1.55;color:#c7c9b8;margin:3px 0 0}
+    .objective strong{color:#f2df9f}
+    .scorebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+    .meter{padding:9px 10px;border-radius:7px;background:#20251f;border:1px solid #3c4438;min-width:0}
+    .meter-head{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#d4d5c4;margin-bottom:6px}
+    .meter-head span:last-child{color:#f0e6c7;font-weight:700}
+    .track{height:6px;border-radius:10px;background:#111612;overflow:hidden}
+    .fill{height:100%;border-radius:10px;transition:width .25s ease}
+    #allyFill{background:linear-gradient(90deg,#4b9f91,#8bc8a5)}
+    #enemyFill{background:linear-gradient(90deg,#b34f43,#e38e68)}
+    .battle-meta{display:flex;align-items:center;justify-content:space-between;padding:0 2px 7px;font-size:11px;color:#c4c7b5}
+    .phase-tag{display:inline-flex;align-items:center;gap:6px;color:#f1dfaa;font-weight:700;letter-spacing:.04em}
+    .phase-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px #d4bc7380}
+    .turn-count{font-variant-numeric:tabular-nums;color:#d3d0bd}
+    .map-frame{border:1px solid #687052;border-radius:9px;overflow:hidden;background:#354329;box-shadow:0 10px 26px #0005;position:relative}
+    #battleMap{display:block;width:100%;height:auto;aspect-ratio:4 / 3;user-select:none;-webkit-user-select:none;touch-action:none}
+    .battle-unit{cursor:grab;touch-action:none;transition:filter .12s}
+    .battle-unit.dragging{cursor:grabbing;opacity:.9;filter:drop-shadow(0 0 5px #f1d77a)}
+    .battle-unit.selected .unit-shell{stroke:#fff0b5;stroke-width:2.4;filter:drop-shadow(0 0 3px #e6c96a)}
+    .battle-unit-hit{fill:transparent;pointer-events:all}
+    .lane.drop-target>rect:first-child{fill:#f4d77a;fill-opacity:.15;stroke:#f0d777;stroke-opacity:.95;stroke-width:2}
+    .lane.drop-invalid>rect:first-child{fill:#ed8e75;fill-opacity:.15;stroke:#ed8e75;stroke-opacity:.95;stroke-width:2}
+    .map-caption{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center;background:#22291f;border-top:1px solid #646b4f;padding:7px 10px;color:#bdc2a8;font-size:10px;letter-spacing:.02em}
+    .legend{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .legend span{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+    .swatch{width:9px;height:9px;display:inline-block;border-radius:2px}
+    .map-note{color:#e0d5aa}
+    .panel{margin-top:11px;padding:11px;border:1px solid #3e4739;border-radius:9px;background:linear-gradient(135deg,#232922,#1d231e)}
+    .panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .panel-heading h2{font-family:Georgia,"Noto Serif TC",serif;font-size:15px;letter-spacing:.06em;margin:0;color:#f2e7c9;white-space:nowrap;flex-shrink:0}
+    .helper{font-size:10px;color:#aeb49e;text-align:right;line-height:1.35}
+    .unit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+    .unit-card{cursor:pointer;text-align:left;border:1px solid #485343;background:#2b332a;border-radius:7px;padding:8px 7px;min-height:60px;transition:transform .1s,border-color .15s,background .15s}
+    .unit-card.selected{border-color:#e0c875;background:#3a3b2a;box-shadow:inset 0 0 0 1px #d4bc7330}
+    .unit-title{font-weight:700;font-size:11px;display:flex;justify-content:space-between;gap:3px;align-items:center;color:#f1ead4}
+    .unit-title small{font-size:9px;color:#c9c4aa;font-weight:500}
+    .unit-copy{font-size:9px;color:#aab39e;margin-top:4px;line-height:1.25}
+    .unit-flag{font-size:9px;color:#80c2b5}
+    .setup-tools{display:flex;gap:8px;align-items:center;margin-top:9px}
+    .secondary{border:1px solid #59614c;color:#d5d5c6;background:#242b24;border-radius:6px;padding:8px 10px;font-size:10px;cursor:pointer}
+    .primary{border:1px solid #e0c874;background:linear-gradient(110deg,#c9b36a,#e2ca7a);color:#20231a;border-radius:7px;padding:10px 13px;font-weight:800;font-size:12px;letter-spacing:.05em;cursor:pointer;box-shadow:0 3px 10px #0004}
+    .primary:disabled{filter:grayscale(.7);opacity:.45;cursor:not-allowed;box-shadow:none}
+    .setup-tools .primary{flex:1}
+    .target-info{font-size:10px;color:#c1c6b0;min-height:15px;margin:6px 1px 0;line-height:1.45}
+    .action-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+    .action-card{cursor:pointer;text-align:left;min-height:63px;padding:8px;border:1px solid #46503f;border-radius:7px;background:#293128;transition:transform .1s,border-color .15s,background .15s}
+    .action-card.selected{border-color:#e0c875;background:#3b3b2c;box-shadow:inset 0 0 0 1px #d4bc7330}
+    .action-card:disabled{opacity:.4;cursor:not-allowed}
+    .action-name{font-size:11px;font-weight:800;color:#f1e9d3;display:flex;justify-content:space-between;gap:6px}
+    .action-name em{font-style:normal;color:#d8c47e;font-size:9px;font-weight:600}
+    .action-copy{font-size:9px;color:#aeb59f;line-height:1.35;margin-top:4px}
+    .battle-tools{display:flex;gap:8px;margin-top:9px;align-items:stretch}
+    .battle-tools .primary{flex:1}
+    .event-log{margin-top:11px;border-top:1px solid #3d4638;padding-top:9px}
+    .log-title{font-size:9px;color:#9fa88e;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
+    #logList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+    #logList li{font-size:10px;line-height:1.4;color:#c1c6b1;padding-left:10px;position:relative}
+    #logList li::before{content:"";position:absolute;left:0;top:.48em;width:4px;height:4px;border-radius:50%;background:#cab771}
+    #logList li:first-child{color:#f0dda3}
+    .rules{margin:10px 2px 0;color:#aeb39f;font-size:10px;line-height:1.55}
+    .rules summary{cursor:pointer;color:#d3c487;font-weight:700;letter-spacing:.04em}
+    .rules p{margin:6px 0 0}
+    .outcome{border:1px solid var(--gold);border-radius:9px;background:linear-gradient(120deg,#343323,#27291f);padding:12px;margin-top:10px;display:none}
+    .outcome.visible{display:block}
+    .outcome h2{font-family:Georgia,"Noto Serif TC",serif;font-size:18px;margin:0 0 4px;color:#f3df9a}
+    .outcome p{font-size:11px;color:#d5d4c4;line-height:1.5;margin:0 0 10px}
+    .outcome .primary{width:100%}
+    .footer-note{text-align:center;color:#7e8876;font-size:9px;margin:13px 0 0;letter-spacing:.08em}
+    @media(min-width:600px){.shell{padding-left:20px;padding-right:20px}.unit-card{padding:9px}.map-frame{border-radius:11px}}
+    @media(max-width:360px){.shell{padding-left:10px;padding-right:10px}.unit-title{font-size:10px}.brief p{font-size:10px}.map-caption{padding:6px 7px}.legend{gap:6px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">戰場推演・天正三年 1575</div>
+        <h1>長篠之戰</h1>
+        <div class="subhead">設柵・拒馬・把握反擊時機</div>
+      </div>
+      <div class="top-actions">
+        <div class="version">原型 1.3 ・相容日期 2026-12-17</div>
+        <button id="resetBtn" class="reset" type="button">重新推演</button>
+      </div>
+    </header>
+
+    <section class="brief" aria-label="任務目標">
+      <div class="seal">守</div>
+      <div class="objective">
+        <b>聯軍任務：守住長篠防線</b>
+        <p>佈陣時敵軍位置未明；只有進入我方視野才會顯形。殲滅武田三路，或撐過 <strong>6 回合</strong>。</p>
+      </div>
+    </section>
+
+    <section class="scorebar" aria-label="戰場士氣">
+      <div class="meter"><div class="meter-head"><span>織田・德川聯軍士氣</span><span id="allyValue">8 / 8</span></div><div class="track"><div id="allyFill" class="fill" style="width:100%"></div></div></div>
+      <div class="meter"><div class="meter-head"><span>武田軍士氣</span><span id="enemyValue">9 / 9</span></div><div class="track"><div id="enemyFill" class="fill" style="width:100%"></div></div></div>
+    </section>
+
+    <div class="battle-meta">
+      <div class="phase-tag"><span class="phase-dot"></span><span id="phaseLabel">整備佈陣</span></div>
+      <div><span class="turn-count" id="turnLabel">戰前部署</span><span class="turn-count" id="breachLabel"> ・突破 0 / 2</span></div>
+    </div>
+
+    <section class="map-frame" aria-label="長篠戰場地圖">
+      <svg id="battleMap" viewBox="0 0 360 270" role="img" aria-label="斜俯視長篠戰場，可拖曳部隊於北、中、南三條防線間調動；視野外的敵軍由霧幕遮蔽"></svg>
+      <div class="map-caption">
+        <div class="legend">
+          <span><i class="swatch" style="background:#65b9ad"></i>織田・德川</span>
+          <span><i class="swatch" style="background:#d16b59"></i>武田</span>
+          <span>▱ 馬防柵</span>
+        </div>
+        <div class="map-note" id="mapNote">拖動戰場兵牌：換防線、改變前後陣型</div>
+      </div>
+    </section>
+
+    <section class="panel" id="deploymentPanel">
+      <div class="panel-heading">
+        <h2>01　部署兵力</h2>
+        <div class="helper" id="panelHelper">拖動戰場兵牌至另一防線<br>靠柵列前，遠柵列預備隊</div>
+      </div>
+      <div class="unit-grid" id="unitGrid" aria-label="選擇要部署或查看的兵牌"></div>
+      <div class="setup-tools" id="setupTools">
+        <button class="secondary" id="defaultBtn" type="button">恢復預設陣形</button>
+        <button class="primary" id="startBtn" type="button">完成部署・開始交鋒</button>
+      </div>
+      <div class="target-info" id="targetInfo" aria-live="polite">建議：火繩槍分守兩翼，長槍足輕列在前，騎馬隊留待中線反推。</div>
+      <div class="action-area" id="actionArea" hidden>
+        <div class="panel-heading" style="margin-top:11px"><h2>02　下達軍令</h2><div class="helper" id="selectedLaneLabel">目標：北線</div></div>
+        <div class="action-grid" id="actionGrid">
+          <button class="action-card" data-action="volley" type="button"><span class="action-name">火繩槍齊射 <em>牽制・重創</em></span><span class="action-copy">消耗 1 發彈藥，造成 2 點傷害；阻止本回合的騎兵推進。</span></button>
+          <button class="action-card" data-action="brace" type="button"><span class="action-name">長槍固守 <em>拒馬・拖延</em></span><span class="action-copy">有長槍隊時可刺傷敵軍，並守住該線一回合。</span></button>
+          <button class="action-card" data-action="advance" type="button"><span class="action-name">向前推進 <em>反擊</em></span><span class="action-copy">長槍隊推進造成 1 傷；騎馬隊衝鋒造成 2 傷，並前移防線。</span></button>
+          <button class="action-card" data-action="retreat" type="button"><span class="action-name">退守二道柵 <em>保全・整隊</em></span><span class="action-copy">該線暫停敵軍推進、壓力下降，聯軍士氣回復 1；突破傷害減輕。</span></button>
+          <button class="action-card" data-action="scout" type="button"><span class="action-name">前哨偵察 <em>探敵・揭示</em></span><span class="action-copy">派出前哨探明所選戰線，提前看見敵軍兵種與推進壓力。</span></button>
+        </div>
+        <div class="battle-tools"><button class="primary" id="orderBtn" type="button" disabled>選擇戰線與軍令</button></div>
+      </div>
+      <div class="event-log" aria-live="polite"><div class="log-title">戰況紀錄</div><ul id="logList"></ul></div>
+    </section>
+
+    <section class="outcome" id="outcome" aria-live="polite">
+      <h2 id="outcomeTitle">勝利</h2><p id="outcomeText"></p>
+      <button class="primary" id="againBtn" type="button">再推演一次</button>
+    </section>
+
+    <details class="rules">
+      <summary>戰術提示</summary>
+      <p>拖曳兵牌可移動到其他防線，靠近馬防柵列前列、往後列為預備隊；戰鬥中調動會消耗一個行動。敵軍佈陣在開戰前由霧幕遮蔽；空缺戰線可等敵軍接近或下令「前哨偵察」揭露。長槍隊可拒止騎兵，火繩槍齊射能重創敵兵，騎馬隊適合反推步兵。</p>
+    </details>
+    <div class="footer-note">長篠・戰術沙盤　／　取勢於柵，制勝於陣</div>
+  </div>
+
+  <script>
+    'use strict';
+    const COMPATIBILITY_DATE = '2026-12-17';
+    const LANE_INFO = [
+      {id:'north', name:'北線', label:'鳶ヶ巢口', y:48},
+      {id:'center', name:'中線', label:'長篠街道', y:135},
+      {id:'south', name:'南線', label:'豐川渡口', y:222}
+    ];
+    const UNIT_TYPES = {
+      pike:{name:'長槍足輕', short:'槍', color:'#65b9ad', note:'拒馬・破騎'},
+      gun:{name:'火繩槍隊', short:'鐵', color:'#78c8b5', note:'2 發彈藥'},
+      horse:{name:'騎馬隊', short:'馬', color:'#d4bd78', note:'衝鋒 2 傷'}
+    };
+    const DEFAULT_UNITS = [
+      {id:'g1',type:'gun',lane:'north',ammo:2,formation:'front'},
+      {id:'p1',type:'pike',lane:'north',formation:'front'},
+      {id:'p2',type:'pike',lane:'center',formation:'front'},
+      {id:'h1',type:'horse',lane:'center',formation:'front'},
+      {id:'g2',type:'gun',lane:'south',ammo:2,formation:'front'},
+      {id:'p3',type:'pike',lane:'south',formation:'front'}
+    ];
+    let state;
+    let selectedUnit = null;
+    let selectedLane = 'north';
+    let selectedAction = null;
+    let logItems = [];
+    let dragState = null;
+
+    const el = id => document.getElementById(id);
+    const clone = value => JSON.parse(JSON.stringify(value));
+
+    function newGame(){
+      state = {
+        phase:'setup', turn:1, actions:0, maxTurns:6,
+        allyMorale:8, enemyMorale:9, breaches:0,
+        units:clone(DEFAULT_UNITS),
+        lanes:{
+          north:{enemy:'騎兵隊',kind:'horse',hp:2,maxHp:2,pressure:0,stance:'front',spotted:false},
+          center:{enemy:'槍足輕',kind:'infantry',hp:2,maxHp:2,pressure:0,stance:'front',spotted:false},
+          south:{enemy:'騎兵隊',kind:'horse',hp:2,maxHp:2,pressure:0,stance:'front',spotted:false}
+        },
+        lastMessage:'列陣完畢。長篠防線正面迎敵。'
+      };
+      selectedUnit=null; selectedLane='north'; selectedAction=null; logItems=[state.lastMessage];
+      render();
+    }
+
+    function laneUnits(laneId){ return state.units.filter(u=>u.lane===laneId); }
+    function typeCount(laneId,type){ return laneUnits(laneId).filter(u=>u.type===type).length; }
+    function gunAmmo(laneId){ return laneUnits(laneId).filter(u=>u.type==='gun').reduce((sum,u)=>sum+(u.ammo||0),0); }
+    function alive(laneId){ return state.lanes[laneId].hp>0; }
+    function sightThreshold(laneId){ return laneUnits(laneId).length>0?1:2; }
+    function revealIfInSight(laneId){
+      const lane=state.lanes[laneId];
+      if(lane.hp>0&&!lane.spotted&&lane.pressure>=sightThreshold(laneId)){
+        lane.spotted=true;
+        return `${LANE_INFO.find(item=>item.id===laneId).name}敵影進入視野，辨認為${lane.enemy}。`;
+      }
+      return '';
+    }
+    function addLog(message){ logItems.unshift(message); logItems=logItems.slice(0,4); }
+
+    function renderMap(){
+      const svg=el('battleMap');
+      let markup=`
+        <defs>
+          <linearGradient id="terrainShade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11180f" stop-opacity=".14"/><stop offset=".55" stop-color="#11180f" stop-opacity=".05"/><stop offset="1" stop-color="#11180f" stop-opacity=".2"/></linearGradient>
+          <radialGradient id="terrainVignette" cx=".5" cy=".48" r=".75"><stop offset=".55" stop-color="#10170f" stop-opacity="0"/><stop offset="1" stop-color="#0c110d" stop-opacity=".38"/></radialGradient>
+          <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#10150e" flood-opacity=".7"/></filter>
+        </defs>
+        <image href="battlefield-bg.jpg" x="0" y="0" width="360" height="270" preserveAspectRatio="none"/>
+        <rect width="360" height="270" fill="url(#terrainShade)" pointer-events="none"/>
+        <rect width="360" height="270" fill="url(#terrainVignette)" pointer-events="none"/>
+        <rect x="8" y="4" width="123" height="17" rx="6" fill="#111810" fill-opacity=".7"/>
+        <text x="15" y="16" font-size="8" fill="#e2e5cc" letter-spacing=".8">織田・德川聯軍</text>
+        <rect x="251" y="4" width="101" height="17" rx="6" fill="#111810" fill-opacity=".7"/>
+        <text x="259" y="16" font-size="8" fill="#f0d0bb" letter-spacing=".8">武田軍</text>
+      `;
+      for(const lane of LANE_INFO){
+        const y=lane.y, data=state.lanes[lane.id], isSelected=selectedLane===lane.id;
+        const hitFill=isSelected?'#d8c678':'#a7ad7c';
+        markup+=`<g class="lane" data-lane="${lane.id}" style="cursor:pointer">
+          <rect x="5" y="${y-43}" width="350" height="86" rx="7" fill="${isSelected?'#e6d184':'#182015'}" fill-opacity="${isSelected?'.1':'.035'}" stroke="${isSelected?'#dec97b':'#f0e7c5'}" stroke-opacity="${isSelected?'.8':'.2'}" stroke-width="${isSelected?'1.2':'.7'}"/>
+          <path d="M12 ${y+28} H350" stroke="#e0d6a3" stroke-opacity=".16" stroke-width="1" stroke-dasharray="3 7"/>
+          <text x="13" y="${lane.id==='north'?y-21:y-31}" font-size="9" font-weight="700" fill="${isSelected?'#fff0b5':'#f1f0dc'}" letter-spacing=".8">${lane.name}・${lane.label}</text>
+          <rect x="12" y="${y+31}" width="33" height="7" rx="3" fill="#121810" fill-opacity=".72"/>
+          <rect x="12" y="${y+31}" width="${data.spotted?Math.min(33,data.pressure*11):0}" height="7" rx="3" fill="#e29868"/>
+          <text x="50" y="${y+38}" font-size="7" fill="#d8d6bc">${data.spotted?`壓力 ${data.pressure}/3`:'敵情未明'}</text>
+          <circle cx="337" cy="${y-30}" r="4" fill="${isSelected?hitFill:'#b4b899'}" fill-opacity=".9"/>
+        </g>`;
+        const units=laneUnits(lane.id);
+        for(const formation of ['front','reserve']){
+          const formationUnits=units.filter(unit=>(unit.formation||'front')===formation);
+          formationUnits.forEach((unit,index)=>{
+            const unitType=UNIT_TYPES[unit.type];
+            const x=(formation==='front'?125:79)-index*34;
+            const yUnit=y+(formation==='front'?-14:14);
+            const tint=unit.type==='horse'?'#d5c484':unitType.color;
+            const selected=selectedUnit===unit.id;
+            const formationName=formation==='front'?'前列':'預備隊';
+            markup+=`<g class="battle-unit${selected?' selected':''}" data-unit-id="${unit.id}" data-formation="${formation}" transform="translate(0 0)" role="button" tabindex="0" aria-label="拖動${unitType.name}，${lane.name}${formationName}">
+              <rect class="battle-unit-hit" x="${x-5}" y="${yUnit-6}" width="33" height="29" rx="7"/>
+              <g filter="url(#softShadow)" pointer-events="none">
+                <ellipse cx="${x+12}" cy="${yUnit+17}" rx="15" ry="5" fill="#07100c" fill-opacity=".8"/>
+                <path class="unit-shell" d="M${x+12} ${yUnit} l12 7 v8 l-12 7 -12-7 v-8z" fill="#17221e" stroke="${tint}" stroke-width="1.5"/>
+                <path d="M${x+12} ${yUnit+3} l8 5 v4 l-8 5 -8-5 v-4z" fill="${tint}" fill-opacity=".78"/>
+                <path d="M${x+12} ${yUnit} v-4 l5 2 -5 2z" fill="${tint}" stroke="#15211b" stroke-width=".5"/>
+                <text x="${x+12}" y="${yUnit+12}" text-anchor="middle" font-size="8" font-weight="900" fill="#14201a">${unitType.short}</text>
+              </g>
+            </g>`;
+          });
+        }
+        if(data.spotted&&data.hp>0){
+          const enemyX=272-data.pressure*13;
+          const isHorse=data.kind==='horse';
+          const enemyLabel=isHorse?'騎':'足';
+          markup+=`<g filter="url(#softShadow)" pointer-events="none">
+            <ellipse cx="${enemyX+15.5}" cy="${y+14}" rx="18" ry="5" fill="#160c09" fill-opacity=".82"/>
+            <path d="M${enemyX+15.5} ${y-13} l17 9 v11 l-17 9 -17-9 v-11z" fill="#6e352c" stroke="#e08a70" stroke-width="1.3"/>
+            <path d="M${enemyX+15.5} ${y-9} l11 6 v6 l-11 6 -11-6 v-6z" fill="#ca6552"/>
+            <text x="${enemyX+15.5}" y="${y+3}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff0d6">${enemyLabel}</text>
+            <text x="${enemyX+15.5}" y="${y+25}" text-anchor="middle" font-size="7" fill="#f0c6a9">${data.enemy}</text>
+            <rect x="${enemyX+1}" y="${y+30}" width="29" height="4" rx="2" fill="#271914"/>
+            <rect x="${enemyX+1}" y="${y+30}" width="${29*(data.hp/data.maxHp)}" height="4" rx="2" fill="#ed9272"/>
+          </g>`;
+        }else if(data.spotted){
+          markup+=`<g pointer-events="none"><path d="M${278-data.pressure*12} ${y-7}l7 7-7 7-7-7z" fill="#9dc18b" stroke="#e8e5c8"/><text x="${290-data.pressure*12}" y="${y+4}" font-size="8" fill="#d7e1c4">潰</text></g>`;
+        }else{
+          markup+=`<g pointer-events="none">
+            <rect x="211" y="${y-21}" width="137" height="42" rx="20" fill="#9ba997" fill-opacity=".22" stroke="#d3d7c0" stroke-opacity=".34" stroke-width=".8"/>
+            <path d="M220 ${y-7}q18-10 36 0t36 0 36 0 15 0M216 ${y+4}q16-8 33 0t33 0 33 0 33 0" fill="none" stroke="#e2e6d5" stroke-opacity=".2" stroke-width="3"/>
+            <text x="280" y="${y+3}" text-anchor="middle" font-size="8" fill="#e0e3d2" letter-spacing=".5">敵情未明・視野外</text>
+          </g>`;
+        }
+        if(data.stance==='rear') markup+=`<text x="70" y="${y+37}" font-size="7" fill="#e1d294">二道柵</text>`;
+      }
+      svg.innerHTML=markup;
+      svg.querySelectorAll('.lane').forEach(group=>group.addEventListener('click',()=>onLaneTap(group.dataset.lane)));
+    }
+
+    function renderUnits(){
+      const grid=el('unitGrid');
+      grid.innerHTML='';
+      const laneNames=Object.fromEntries(LANE_INFO.map(l=>[l.id,l.name]));
+      for(const unit of state.units){
+        const type=UNIT_TYPES[unit.type];
+        const btn=document.createElement('button');
+        btn.type='button'; btn.className='unit-card'+(selectedUnit===unit.id?' selected':'');
+        btn.setAttribute('aria-label',`${type.name}，目前在${laneNames[unit.lane]}${unit.type==='gun'?`，剩餘彈藥${unit.ammo}`:''}`);
+        const station=laneNames[unit.lane]+(unit.type==='gun'?` · 彈 ${unit.ammo}`:'');
+        btn.innerHTML=`<span class="unit-title"><span>${type.name}</span><small>${station}</small></span><span class="unit-copy">${type.note}</span>`;
+        if(state.phase==='setup') btn.addEventListener('click',()=>{selectedUnit=selectedUnit===unit.id?null:unit.id;render();});
+        grid.appendChild(btn);
+      }
+    }
+
+    function actionReason(action,laneId){
+      if(state.phase!=='battle') return '戰鬥開始後可下令。';
+      const data=state.lanes[laneId];
+      const units=laneUnits(laneId);
+      if(action==='scout'&&(data.spotted||!alive(laneId))) return '此線敵情已明，或敵軍已潰。';
+      if(action==='volley'){
+        if(!alive(laneId)) return '此線敵軍已被擊潰。';
+        if(!data.spotted) return '敵軍仍在視野外；先偵察或等敵軍進入視野。';
+        if(!units.some(u=>u.type==='gun'&&(u.ammo||0)>0)) return '此線沒有可射擊的火繩槍隊或彈藥。';
+      }
+      if(action==='brace'&&!units.some(u=>u.type==='pike'&&(u.formation||'front')==='front')) return '前列沒有長槍足輕；請先把長槍隊拖到靠柵位置。';
+      if(action==='advance'&&!data.spotted&&alive(laneId)) return '敵軍仍在視野外；先偵察或等敵軍進入視野。';
+      if(action==='advance'&&(!alive(laneId)||!units.some(u=>u.type==='pike'||u.type==='horse'))) return '推進需要尚存敵軍，以及長槍隊或騎馬隊。';
+      if(action==='retreat'&&!units.length) return '此線沒有部隊可退守。';
+      return '';
+    }
+
+    function render(){
+      renderMap(); renderUnits();
+      const inSetup=state.phase==='setup', inBattle=state.phase==='battle', over=state.phase==='won'||state.phase==='lost';
+      el('phaseLabel').textContent=inSetup?'整備佈陣':inBattle?'交戰中':state.phase==='won'?'聯軍勝利':'聯軍敗退';
+      el('turnLabel').textContent=inSetup?'戰前部署':`第 ${Math.min(state.turn,state.maxTurns)} / ${state.maxTurns} 回合`;
+      el('breachLabel').textContent=` ・突破 ${state.breaches} / 2`;
+      el('allyValue').textContent=`${state.allyMorale} / 8`;
+      el('enemyValue').textContent=`${state.enemyMorale} / 9`;
+      el('allyFill').style.width=`${Math.max(0,state.allyMorale)/8*100}%`;
+      el('enemyFill').style.width=`${Math.max(0,state.enemyMorale)/9*100}%`;
+      el('deploymentPanel').querySelector('h2').textContent=inSetup?'01　部署兵力':'02　戰線兵力';
+      el('panelHelper').innerHTML=inSetup?'拖動戰場兵牌換線與陣型<br>每線最多部署 3 隊':'拖動戰場兵牌換線或前後陣型；戰鬥中調動會消耗一個行動';
+      el('setupTools').hidden=!inSetup;
+      el('actionArea').hidden=!inBattle;
+      el('defaultBtn').disabled=!inSetup;
+      el('mapNote').textContent=inSetup?'拖動兵牌換防線；靠柵列前、往後列預備隊':inBattle?'拖動兵牌換線或陣型（消耗 1 行動）':'推演結束';
+      const target=state.lanes[selectedLane];
+      el('targetInfo').textContent=inSetup?(selectedUnit?`${UNIT_TYPES[state.units.find(u=>u.id===selectedUnit).type].name}：點選北線、中線或南線調動。`:'建議：火繩槍分守兩翼，長槍足輕列在前，騎馬隊留待中線反推。'):inBattle?`${LANE_INFO.find(l=>l.id===selectedLane).name}　・　${laneUnits(selectedLane).length} 隊我軍　・　${target.spotted?(target.hp>0?`${target.enemy}・推進壓力 ${target.pressure}/3`:'敵軍已被擊潰'):'敵情未明・兵種與壓力未知'}`:'';
+      el('selectedLaneLabel').textContent=`目標：${LANE_INFO.find(l=>l.id===selectedLane).name}${inBattle&&!target.spotted?'（視野外）':''}`;
+      document.querySelectorAll('.action-card').forEach(btn=>{
+        const action=btn.dataset.action, reason=actionReason(action,selectedLane);
+        btn.classList.toggle('selected',selectedAction===action);
+        btn.disabled=!!reason;
+        btn.title=reason;
+      });
+      updateOrderButton();
+      const logs=el('logList'); logs.innerHTML='';
+      for(const item of logItems){const li=document.createElement('li');li.textContent=item;logs.appendChild(li)}
+      el('outcome').classList.toggle('visible',over);
+      if(over){
+        const won=state.phase==='won';
+        el('outcomeTitle').textContent=won?'勝利・守住長篠':'敗退・防線失守';
+        el('outcomeText').textContent=won?`聯軍士氣 ${state.allyMorale}/8；武田軍士氣 ${state.enemyMorale}/9。長篠防線仍在我軍掌握之中。`:`聯軍士氣 ${state.allyMorale}/8；防線突破 ${state.breaches} 次。重整部署後可再次推演。`;
+      }
+      el('startBtn').disabled=over;
+    }
+
+    function updateOrderButton(){
+      const btn=el('orderBtn');
+      if(!selectedAction){btn.disabled=true;btn.textContent='選擇軍令';return;}
+      const reason=actionReason(selectedAction,selectedLane);
+      btn.disabled=!!reason;
+      btn.textContent=reason||'下達軍令・結束本回合';
+    }
+
+    function onLaneTap(laneId){
+      if(state.phase==='setup'){
+        if(selectedUnit){
+          const unit=state.units.find(u=>u.id===selectedUnit);
+          const count=laneUnits(laneId).length;
+          if(unit.lane!==laneId&&count>=3){
+            el('targetInfo').textContent=`${LANE_INFO.find(l=>l.id===laneId).name}已滿 3 隊；請先從該線調走一隊。`;
+            return;
+          }
+          unit.lane=laneId; selectedUnit=null;
+          state.lastMessage=`${UNIT_TYPES[unit.type].name}已調往${LANE_INFO.find(l=>l.id===laneId).name}。`;
+          addLog(state.lastMessage);
+        }
+        selectedLane=laneId; render();
+      }else if(state.phase==='battle'){
+        selectedLane=laneId;
+        if(selectedAction&&actionReason(selectedAction,laneId)) selectedAction=null;
+        render();
+      }
+    }
+
+    function damageEnemy(laneId,amount,source){
+      const lane=state.lanes[laneId];
+      if(lane.hp<=0) return `${LANE_INFO.find(l=>l.id===laneId).name}敵軍已潰。`;
+      const dealt=Math.min(lane.hp,amount);
+      lane.hp-=dealt; lane.pressure=Math.max(0,lane.pressure-1);
+      state.enemyMorale=Math.max(0,state.enemyMorale-dealt);
+      let message=`${source}，${LANE_INFO.find(l=>l.id===laneId).name}造成 ${dealt} 點傷害。`;
+      if(lane.hp===0){state.enemyMorale=Math.max(0,state.enemyMorale-1);lane.pressure=0;message+=`武田${lane.enemy}潰散！`}
+      return message;
+    }
+
+    function finishBattle(){
+      if(state.allyMorale<=0||state.breaches>=2){state.phase='lost';return true;}
+      if(state.enemyMorale<=0||Object.keys(state.lanes).every(id=>state.lanes[id].hp<=0)){state.phase='won';return true;}
+      if(state.actions>=state.maxTurns){state.phase='won';return true;}
+      return false;
+    }
+
+    function resolvePlayerAction(text,heldLane=null){
+      state.actions++;
+      const enemyEvents=[];
+      for(const info of LANE_INFO){
+        const id=info.id, enemy=state.lanes[id];
+        if(enemy.hp<=0) continue;
+        if(heldLane===id) continue;
+        const hasFrontPike=laneUnits(id).some(unit=>unit.type==='pike'&&(unit.formation||'front')==='front');
+        if(enemy.kind==='horse'&&hasFrontPike){
+          const result=damageEnemy(id,1,`${info.name}長槍拒馬`);
+          if(!enemy.spotted&&enemy.hp>0){enemy.spotted=true;enemyEvents.push(`${info.name}前列與武田騎兵接戰，敵影進入視野。`);}
+          enemyEvents.push(result);
+          continue;
+        }
+        enemy.pressure++;
+        const discovery=revealIfInSight(id);
+        if(discovery) enemyEvents.push(discovery);
+        if(enemy.pressure>=3){
+          const loss=enemy.stance==='rear'?1:2;
+          state.breaches++; state.allyMorale=Math.max(0,state.allyMorale-loss); enemy.pressure=0;
+          enemyEvents.push(`${info.name}遭突破！聯軍士氣 -${loss}（突破 ${state.breaches}/2）。`);
+        }else if(enemy.spotted){
+          enemyEvents.push(`${info.name}敵軍逼近（壓力 ${enemy.pressure}/3）。`);
+        }else{
+          enemyEvents.push(`${info.name}霧中傳來動靜，敵情仍未明。`);
+        }
+      }
+      addLog(`第 ${state.turn} 回合：${text}`);
+      enemyEvents.reverse().forEach(addLog);
+      if(!finishBattle()) state.turn++;
+      state.lastMessage=text;
+      selectedAction=null;
+      render();
+    }
+
+    function issueOrder(){
+      if(state.phase!=='battle'||!selectedAction||actionReason(selectedAction,selectedLane)) return;
+      const lane=state.lanes[selectedLane], troops=laneUnits(selectedLane);
+      const names=LANE_INFO.find(l=>l.id===selectedLane).name;
+      let text='', heldLane=null;
+      if(selectedAction==='volley'){
+        const gun=troops.find(u=>u.type==='gun'&&u.ammo>0); gun.ammo--;
+        text=damageEnemy(selectedLane,2,`${names}火繩槍齊射`);
+        if(lane.kind==='horse'&&lane.hp>0){heldLane=selectedLane;text+=' 鉛彈迫使騎兵停步。'}
+      }else if(selectedAction==='brace'){
+        heldLane=selectedLane;
+        if(lane.hp>0) text=damageEnemy(selectedLane,1,`${names}長槍固守`);
+        else text=`${names}長槍列陣，穩住防線。`;
+        text+=' 本回合敵軍無法推進。';
+      }else if(selectedAction==='advance'){
+        lane.stance='front';
+        troops.forEach(unit=>unit.formation='front');
+        const horse=troops.some(u=>u.type==='horse');
+        const damage=horse?2:1;
+        if(lane.hp>0) text=damageEnemy(selectedLane,damage,`${names}${horse?'騎馬隊突擊':'長槍隊推進'}`);
+        else {lane.pressure=0;text=`${names}部隊前推，接管已清空的戰場。`}
+        if(lane.hp>0&&lane.kind==='horse'&&troops.some(u=>u.type==='pike')){heldLane=selectedLane;text+=' 長槍隊列陣掩護，擋住敵騎。'}
+      }else if(selectedAction==='retreat'){
+        lane.stance='rear'; lane.pressure=Math.max(0,lane.pressure-1); heldLane=selectedLane;
+        troops.forEach(unit=>unit.formation='reserve');
+        state.allyMorale=Math.min(8,state.allyMorale+1);
+        text=`${names}退守二道柵，暫停敵軍推進，聯軍士氣回復 1；部隊轉列預備隊。`;
+      }else if(selectedAction==='scout'){
+        lane.spotted=true;
+        text=`${names}前哨偵察完成：發現${lane.enemy}，敵軍推進壓力 ${lane.pressure}/3。`;
+      }
+      resolvePlayerAction(text,heldLane);
+    }
+
+    function relocateUnit(unitId,targetLane,targetFormation){
+      const unit=state.units.find(item=>item.id===unitId);
+      if(!unit||!state.lanes[targetLane]||(state.phase!=='setup'&&state.phase!=='battle')) return false;
+      const destinationCount=laneUnits(targetLane).filter(item=>item.id!==unitId).length;
+      if(targetLane!==unit.lane&&destinationCount>=3){
+        addLog(`${LANE_INFO.find(item=>item.id===targetLane).name}已滿 3 隊，調動未完成。`);
+        render();
+        return false;
+      }
+      if(unit.lane===targetLane&&(unit.formation||'front')===targetFormation){
+        selectedUnit=unitId; selectedLane=targetLane; render();
+        return false;
+      }
+      const oldLane=unit.lane;
+      unit.lane=targetLane; unit.formation=targetFormation;
+      selectedUnit=unitId; selectedLane=targetLane;
+      const typeName=UNIT_TYPES[unit.type].name;
+      const fromName=LANE_INFO.find(item=>item.id===oldLane).name;
+      const toName=LANE_INFO.find(item=>item.id===targetLane).name;
+      const text=`${typeName}${oldLane===targetLane?'改列':`由${fromName}調往${toName}`}，部署於${targetFormation==='front'?'前列':'預備隊'}。`;
+      const discovery=state.phase==='battle'?revealIfInSight(targetLane):'';
+      if(state.phase==='battle') resolvePlayerAction(discovery?`${text} ${discovery}`:text);
+      else {addLog(text);render();}
+      return true;
+    }
+
+    function laneAtY(y){
+      let nearest=null, distance=Infinity;
+      for(const lane of LANE_INFO){const d=Math.abs(y-lane.y);if(d<distance){nearest=lane;distance=d;}}
+      return distance<=44?nearest.id:null;
+    }
+
+    function svgPoint(event){
+      const svg=el('battleMap'), point=svg.createSVGPoint();
+      point.x=event.clientX; point.y=event.clientY;
+      return point.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function installDragControls(){
+      const svg=el('battleMap');
+      svg.onpointerdown=event=>{
+        const piece=event.target.closest('.battle-unit');
+        if(!piece||!event.isPrimary||event.button!==0||(state.phase!=='setup'&&state.phase!=='battle')) return;
+        event.preventDefault();
+        const unit=state.units.find(item=>item.id===piece.dataset.unitId);
+        if(!unit) return;
+        dragState={unitId:unit.id,pointerId:event.pointerId,group:piece,startX:event.clientX,startY:event.clientY,point:svgPoint(event),moved:false};
+        selectedUnit=unit.id; selectedLane=unit.lane;
+        try{piece.setPointerCapture(event.pointerId)}catch(_error){}
+      };
+      svg.onpointermove=event=>{
+        if(!dragState||event.pointerId!==dragState.pointerId) return;
+        const point=svgPoint(event), dx=point.x-dragState.point.x, dy=point.y-dragState.point.y;
+        if(Math.hypot(event.clientX-dragState.startX,event.clientY-dragState.startY)>=8) dragState.moved=true;
+        if(dragState.moved){
+          dragState.group.classList.add('dragging');
+          dragState.group.setAttribute('transform',`translate(${dx} ${dy})`);
+          const target=laneAtY(point.y), unit=state.units.find(item=>item.id===dragState.unitId);
+          const full=target&&target!==unit.lane&&laneUnits(target).filter(item=>item.id!==unit.id).length>=3;
+          svg.querySelectorAll('.lane').forEach(group=>{
+            group.classList.toggle('drop-target',group.dataset.lane===target&&!full);
+            group.classList.toggle('drop-invalid',group.dataset.lane===target&&!!full);
+          });
+        }
+      };
+      svg.onpointerup=event=>{
+        if(!dragState||event.pointerId!==dragState.pointerId) return;
+        const current=dragState; dragState=null;
+        const point=svgPoint(event), target=laneAtY(point.y);
+        svg.querySelectorAll('.lane').forEach(group=>group.classList.remove('drop-target','drop-invalid'));
+        if(!current.moved){selectedUnit=current.unitId;selectedLane=state.units.find(item=>item.id===current.unitId).lane;render();return;}
+        if(!target){addLog('請將部隊放在北線、中線或南線的戰場區域。');render();return;}
+        const formation=point.x<100?'reserve':'front';
+        relocateUnit(current.unitId,target,formation);
+      };
+      svg.onpointercancel=event=>{
+        if(!dragState||event.pointerId!==dragState.pointerId) return;
+        dragState=null;
+        svg.querySelectorAll('.lane').forEach(group=>group.classList.remove('drop-target','drop-invalid'));
+        render();
+      };
+    }
+
+    el('startBtn').addEventListener('click',()=>{
+      if(state.phase!=='setup') return;
+      state.phase='battle'; state.turn=1; state.actions=0; selectedUnit=null; selectedAction=null;
+      for(const info of LANE_INFO){
+        const lane=state.lanes[info.id];
+        lane.pressure=1;
+        lane.spotted=lane.pressure>=sightThreshold(info.id);
+      }
+      const discovered=LANE_INFO.filter(info=>state.lanes[info.id].spotted).map(info=>`${info.name}${state.lanes[info.id].enemy}`).join('、');
+      addLog('交鋒開始！敵軍先鋒已向馬防柵推進。');
+      addLog(discovered?`進入我軍視野：${discovered}。`:'敵軍尚在視野外，可派前哨偵察。');
+      render();
+    });
+    el('defaultBtn').addEventListener('click',()=>{state.units=clone(DEFAULT_UNITS);selectedUnit=null;addLog('已恢復預設佈陣：火槍守兩翼、騎馬隊居中。');render();});
+    el('resetBtn').addEventListener('click',newGame);
+    el('againBtn').addEventListener('click',newGame);
+    el('actionGrid').addEventListener('click',event=>{
+      const btn=event.target.closest('.action-card'); if(!btn||btn.disabled)return;
+      selectedAction=selectedAction===btn.dataset.action?null:btn.dataset.action;render();
+    });
+    el('orderBtn').addEventListener('click',issueOrder);
+    installDragControls();
+    newGame();
+  </script>
+</body>
+</html>
